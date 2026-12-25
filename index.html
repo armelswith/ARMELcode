@@ -1205,6 +1205,9 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
   .kb-touchbar { display: flex; gap: 8px; }
   .kb-touch-btn { min-height: 40px; padding: 8px 16px; font-size: 13px; }
+  /* Badge Netlify flottant en bas à droite : le bouton Effacer passe à gauche pour rester accessible. */
+  body.has-host-badge .kb-touchbar { justify-content: flex-start; }
+  body.has-host-badge .kb-touch-hint { display: none; }
 
   /* La pause couvre tout l'écran tactile (le terrain peut être court en paysage).
      Le terrain passe au premier plan pour que la boîte de pause ne soit jamais recouverte par le clavier. */
@@ -3760,6 +3763,20 @@ function init() {
   updateSoundBtn();
   bindEvents();
   Stars.init();
+
+  // Sur Netlify, un badge flottant est injecté en bas à droite : on le repère pour que
+  // la barre tactile (bouton « Effacer ») reste bien accessible sur téléphone.
+  const markHostBadge = () => {
+    if (!document.body) return;
+    const has = !!document.getElementById('nl-badge-frame') || !!document.getElementById('nl-hud-frame');
+    document.body.classList.toggle('has-host-badge', has);
+  };
+  markHostBadge();
+  if (document.body && typeof MutationObserver !== 'undefined') {
+    try {
+      new MutationObserver(markHostBadge).observe(document.body, { childList: true });
+    } catch (err) { /* pas grave */ }
+  }
 
   if (typeof ResizeObserver !== 'undefined') {
     try {
