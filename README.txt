@@ -18,6 +18,8 @@ CONTENU
 - 2 modes : Apprentissage et Arcade (vitesse, 3 vies, vagues sans fin).
 - Apprentissage : les vaisseaux arrivent par lots de 2 ou 3 mots au début, puis de plus en plus nombreux à chaque niveau (jusqu'à 6). Les mots sont tirés au hasard en français, anglais, espagnol et italien, et le jeu cible les touches que tu maîtrises le moins.
 - Arcade : 3 vies, des vaisseaux de plus en plus nombreux et rapides.
+- Explosions : chaque mot détruit explose en grosses particules, ondes de choc et lettres projetées dans tous les sens.
+- Ralenti : quand un mot est tapé, les autres vaisseaux déjà en vol ralentissent un instant (environ 1 seconde) avant de reprendre leur vitesse.
 - La difficulté augmente à chaque niveau : mots plus longs, vaisseaux plus rapides et plus nombreux.
 - Au début d'une partie en Apprentissage, une petite notification rappelle le fonctionnement (mots par lots, 4 langues).
 - Le clavier visuel met en évidence la touche à taper et le doigt à utiliser ; sur téléphone, les touches de l'écran sont actives.

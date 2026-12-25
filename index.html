@@ -667,8 +667,13 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 }
 .enemy.wrong .enemy-word, .enemy.wrong .enemy-ship { animation: enemyShake 0.22s linear; }
 .enemy.wrong .enemy-word { border-color: var(--red); box-shadow: 0 0 22px rgba(255, 92, 122, 0.4); }
-.enemy.is-dying { transition: opacity 0.24s ease, filter 0.24s ease; opacity: 0; filter: brightness(2.2) blur(2px); }
-.enemy.is-dying .enemy-word { border-color: var(--lime); }
+.enemy.is-dying { pointer-events: none; transition: opacity 0.08s linear 0.17s; opacity: 0; }
+.enemy.is-dying .enemy-word {
+  border-color: #fff;
+  box-shadow: 0 0 34px rgba(255, 255, 255, 0.85), 0 0 70px rgba(76, 227, 255, 0.65);
+  animation: wordBurst 0.26s cubic-bezier(0.2, 0.75, 0.3, 1) forwards;
+}
+.enemy.is-dying .enemy-craft { animation: craftBurst 0.24s ease-out forwards; }
 
 .float-score {
   position: absolute;
@@ -748,6 +753,18 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   background: radial-gradient(90% 85% at 50% 100%, rgba(255, 60, 90, 0.55), rgba(255, 60, 90, 0.12) 55%, transparent 80%);
 }
 .hit-flash.show { animation: flashRed 0.5s ease; }
+
+/* Halo discret quand les autres vaisseaux ralentissent après un mot détruit */
+.slow-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(92% 92% at 50% 50%, transparent 42%, rgba(76, 227, 255, 0.16) 74%, rgba(177, 116, 255, 0.34) 100%);
+  mix-blend-mode: screen;
+}
+.slow-flash.show { animation: slowFlash 0.95s ease-out; }
 
 /* Panneau clavier */
 .keyboard-panel {
@@ -1038,6 +1055,16 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   100% { transform: scale(1); opacity: 1; }
 }
 @keyframes flashRed { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes slowFlash { 0% { opacity: 0; } 14% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes wordBurst {
+  0% { transform: scale(1); filter: brightness(1); opacity: 1; }
+  35% { transform: scale(1.16); filter: brightness(2.6) saturate(1.6); opacity: 1; }
+  100% { transform: scale(1.5); filter: brightness(3.2) blur(3px); opacity: 0; }
+}
+@keyframes craftBurst {
+  0% { transform: scale(1) rotate(0deg); opacity: 1; filter: brightness(1); }
+  100% { transform: scale(2.1) rotate(25deg); opacity: 0; filter: brightness(3) blur(3px); }
+}
 @keyframes baseHit { 0%, 100% { filter: none; } 30% { filter: brightness(2.2) hue-rotate(-40deg); } }
 @keyframes floatUp {
   0% { opacity: 0; transform: translate(-50%, -30%) scale(0.8); }
@@ -1244,7 +1271,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
             <span class="brand-badge">Jeu de frappe · 4 langues · PC &amp; mobile</span>
           </div>
           <h1 class="tagline">Apprends à taper <span>sans regarder</span> ton clavier.</h1>
-          <p class="subtitle">Chaque vaisseau porte un mot : tape-le pour le détruire. La bonne touche s'allume, le bon doigt s'affiche, et la difficulté grimpe à chaque niveau. Sur ordinateur, joue avec ton clavier physique ; sur téléphone ou tablette, tape sur les touches du clavier à l'écran. En Apprentissage, les mots français, anglais, espagnol et italien arrivent par 2 ou 3, puis de plus en plus nombreux à chaque niveau, et le jeu cible les touches que tu maîtrises le moins.</p>
+          <p class="subtitle">Chaque vaisseau porte un mot : tape-le pour le détruire. Chaque mot détruit explose en lettres et ralentit un instant les autres vaisseaux. La bonne touche s'allume, le bon doigt s'affiche, et la difficulté grimpe à chaque niveau. Sur ordinateur, joue avec ton clavier physique ; sur téléphone ou tablette, tape sur les touches du clavier à l'écran. En Apprentissage, les mots français, anglais, espagnol et italien arrivent par 2 ou 3, puis de plus en plus nombreux à chaque niveau, et le jeu cible les touches que tu maîtrises le moins.</p>
         </header>
 
         <div class="touch-warning" role="note">
@@ -1371,6 +1398,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
           </div>
           <div class="wave-banner" id="wave-banner" aria-live="polite"></div>
           <div class="hit-flash" id="hit-flash" aria-hidden="true"></div>
+          <div class="slow-flash" id="slow-flash" aria-hidden="true"></div>
 
           <div class="countdown" id="countdown">
             <div id="countdown-text">3</div>
@@ -1833,7 +1861,8 @@ const Sound = {
     this.noise(0.12, { vol: 0.05, filterFreq: 500 });
   },
   destroy() {
-    this.noise(0.3, { vol: 0.16, filterFreq: 2000 });
+    this.noise(0.36, { vol: 0.18, filterFreq: 1800 });
+    this.tone(140, 0.28, { type: 'sine', vol: 0.08, slideTo: 52 });
     this.tone(520, 0.24, { type: 'triangle', vol: 0.07, slideTo: 1040 });
     this.tone(780, 0.18, { type: 'sine', vol: 0.045, slideTo: 1560, delay: 0.04 });
   },
@@ -1957,6 +1986,7 @@ const state = {
   sessionKeys: {},
   sessionConfusions: {},
   lastKeyAt: 0,
+  slowTimer: 0,
 
   spawnTimer: 0,
   lastFrame: 0,
@@ -2136,7 +2166,7 @@ function pickWord() { return pickWordEntry().word; }
    ============================================================ */
 const fx = {
   canvas: null, ctx: null, w: 0, h: 0, dpr: 1,
-  particles: [], beams: [], dirty: false
+  particles: [], beams: [], rings: [], flashes: [], debris: [], dirty: false
 };
 
 function resizeFx() {
@@ -2171,15 +2201,74 @@ function spawnExplosion(x, y, red) {
   const pal = red
     ? ['#ff5c7a', '#ffb86b', '#ffffff']
     : ['#4ce3ff', '#a6ff5e', '#ffe16b', '#ffffff', '#b174ff'];
-  const n = red ? 22 : 28;
+  const n = red ? 24 : 36;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
-    const sp = 60 + Math.random() * 250;
+    const sp = 60 + Math.random() * (red ? 260 : 320);
     fx.particles.push({
       x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30,
       life: 0.4 + Math.random() * 0.45, max: 0.85,
       size: 1.5 + Math.random() * 2.8,
       color: pal[i % pal.length], grav: 140
+    });
+  }
+  fx.rings.push({
+    x, y, r0: 8, r1: red ? 72 : 88, life: 0.42, max: 0.42,
+    color: red ? '#ff5c7a' : '#7cf0ff', width: 3.5
+  });
+  fx.flashes.push({
+    x, y, r0: 6, r1: red ? 60 : 78, life: 0.24, max: 0.24,
+    color: red ? '255, 110, 130' : '190, 245, 255'
+  });
+}
+
+/* Grosse explosion quand un mot est détruit : éclats, ondes de choc, flash et lettres projetées. */
+function spawnWordExplosion(enemy, x, y) {
+  const pal = ['#4ce3ff', '#a6ff5e', '#ffe16b', '#ffffff', '#b174ff', '#ff5fd8'];
+  const word = enemy.word || '';
+  // Centre de l'explosion gardé à l'intérieur du terrain (un mot détruit tout en haut reste bien visible)
+  x = clamp(x, 68, Math.max(68, fx.w - 68));
+  y = clamp(y, 62, Math.max(62, fx.h - 86));
+
+  // Onde de choc principale + anneaux secondaires
+  fx.rings.push({ x, y, r0: 10, r1: 112, life: 0.48, max: 0.48, color: '#7cf0ff', width: 4.5 });
+  fx.rings.push({ x, y, r0: 6, r1: 152, life: 0.64, max: 0.64, color: '#ff5fd8', width: 2.4, delay: 0.04 });
+  fx.rings.push({ x, y, r0: 4, r1: 84, life: 0.36, max: 0.36, color: '#ffffff', width: 2 });
+
+  // Flash lumineux au centre
+  fx.flashes.push({ x, y, r0: 10, r1: 122, life: 0.3, max: 0.3, color: '210, 245, 255' });
+
+  // Éclats rapides (traînées lumineuses)
+  const n = 46 + word.length * 3;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 90 + Math.random() * 430;
+    fx.particles.push({
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+      life: 0.38 + Math.random() * 0.55, max: 0.93,
+      size: 1.4 + Math.random() * 2.4,
+      color: pal[i % pal.length], grav: 150, drag: 2.2, streak: true
+    });
+  }
+
+  // Les lettres du mot sont projetées dans toutes les directions
+  const letterW = 15;
+  const startX = x - ((word.length - 1) * letterW) / 2;
+  for (let i = 0; i < word.length; i++) {
+    const side = word.length > 1 ? (i / (word.length - 1)) * 2 - 1 : 0; // -1 à gauche … +1 à droite
+    const a = (-Math.PI / 2) + side * 0.95 + (Math.random() - 0.5) * 0.5;
+    const sp = 150 + Math.random() * 170;
+    fx.debris.push({
+      ch: word[i],
+      x: startX + i * letterW + (Math.random() - 0.5) * 4,
+      y: y - 2 + (Math.random() - 0.5) * 6,
+      vx: Math.cos(a) * sp + side * 60,
+      vy: Math.sin(a) * sp - 20,
+      rot: (Math.random() - 0.5) * 0.5,
+      vrot: (Math.random() - 0.5) * 9 + side * 4,
+      life: 0.75 + Math.random() * 0.35, max: 1.1,
+      size: 17 + Math.random() * 5,
+      color: i % 3 === 0 ? '#ffffff' : pal[(i + 2) % pal.length]
     });
   }
 }
@@ -2192,13 +2281,52 @@ function addBeam(x, y) {
 function updateFx(dt) {
   const c = fx.ctx;
   if (!c) return;
-  if (!fx.particles.length && !fx.beams.length) {
+  if (!fx.particles.length && !fx.beams.length && !fx.rings.length && !fx.flashes.length && !fx.debris.length) {
     if (fx.dirty) { c.clearRect(0, 0, fx.w, fx.h); fx.dirty = false; }
     return;
   }
   fx.dirty = true;
   c.clearRect(0, 0, fx.w, fx.h);
   c.globalCompositeOperation = 'lighter';
+
+  // Flash lumineux central
+  for (let i = fx.flashes.length - 1; i >= 0; i--) {
+    const f = fx.flashes[i];
+    f.life -= dt;
+    if (f.life <= 0) { fx.flashes.splice(i, 1); continue; }
+    const k = clamp(f.life / f.max, 0, 1);
+    const rad = f.r0 + (f.r1 - f.r0) * (1 - k * k);
+    const g = c.createRadialGradient(f.x, f.y, 0, f.x, f.y, Math.max(1, rad));
+    g.addColorStop(0, 'rgba(255, 255, 255, ' + (0.92 * k).toFixed(3) + ')');
+    g.addColorStop(0.35, 'rgba(' + f.color + ', ' + (0.65 * k).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + f.color + ', 0)');
+    c.globalAlpha = 1;
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(f.x, f.y, Math.max(1, rad), 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Ondes de choc
+  for (let i = fx.rings.length - 1; i >= 0; i--) {
+    const r = fx.rings[i];
+    if (r.delay > 0) { r.delay -= dt; continue; }
+    r.life -= dt;
+    if (r.life <= 0) { fx.rings.splice(i, 1); continue; }
+    const k = clamp(r.life / r.max, 0, 1);
+    const p = 1 - k;
+    const rad = r.r0 + (r.r1 - r.r0) * (1 - Math.pow(1 - p, 3));
+    c.globalAlpha = Math.pow(k, 1.35);
+    c.strokeStyle = r.color;
+    c.lineWidth = Math.max(0.5, r.width * k + 0.5);
+    c.shadowColor = r.color;
+    c.shadowBlur = 18;
+    c.beginPath();
+    c.arc(r.x, r.y, Math.max(0.5, rad), 0, Math.PI * 2);
+    c.stroke();
+    c.shadowBlur = 0;
+  }
+  c.globalAlpha = 1;
 
   for (let i = fx.beams.length - 1; i >= 0; i--) {
     const b = fx.beams[i];
@@ -2219,20 +2347,65 @@ function updateFx(dt) {
     c.globalAlpha = 1;
   }
 
+  // Particules (éclats, étincelles)
   for (let i = fx.particles.length - 1; i >= 0; i--) {
     const p = fx.particles[i];
     p.life -= dt;
     if (p.life <= 0) { fx.particles.splice(i, 1); continue; }
+    if (p.drag) {
+      const d = Math.exp(-p.drag * dt);
+      p.vx *= d;
+      p.vy *= d;
+    }
     p.vy += (p.grav || 0) * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     const a = clamp(p.life / p.max, 0, 1);
     c.globalAlpha = a;
-    c.fillStyle = p.color;
-    c.beginPath();
-    c.arc(p.x, p.y, p.size * (0.5 + 0.5 * a), 0, Math.PI * 2);
-    c.fill();
+    if (p.streak) {
+      c.strokeStyle = p.color;
+      c.lineWidth = Math.max(0.6, p.size * (0.35 + 0.65 * a));
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(p.x, p.y);
+      c.lineTo(p.x - p.vx * 0.035, p.y - p.vy * 0.035);
+      c.stroke();
+    } else {
+      c.fillStyle = p.color;
+      c.beginPath();
+      c.arc(p.x, p.y, p.size * (0.5 + 0.5 * a), 0, Math.PI * 2);
+      c.fill();
+    }
   }
+
+  // Lettres du mot projetées par l'explosion
+  if (fx.debris.length) {
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (let i = fx.debris.length - 1; i >= 0; i--) {
+      const d = fx.debris[i];
+      d.life -= dt;
+      if (d.life <= 0) { fx.debris.splice(i, 1); continue; }
+      d.vy += 260 * dt;
+      d.vx *= Math.exp(-1.1 * dt);
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.rot += d.vrot * dt;
+      const a = clamp(d.life / d.max, 0, 1);
+      c.save();
+      c.translate(d.x, d.y);
+      c.rotate(d.rot);
+      c.globalAlpha = Math.min(1, a * 1.6);
+      c.font = '900 ' + d.size.toFixed(1) + 'px "Cascadia Code", Consolas, monospace';
+      c.fillStyle = d.color;
+      c.shadowColor = d.color;
+      c.shadowBlur = 16 * a;
+      c.fillText(d.ch, 0, 0);
+      c.restore();
+    }
+    c.shadowBlur = 0;
+  }
+
   c.globalAlpha = 1;
   c.globalCompositeOperation = 'source-over';
 }
@@ -2240,6 +2413,9 @@ function updateFx(dt) {
 function clearFx() {
   fx.particles.length = 0;
   fx.beams.length = 0;
+  fx.rings.length = 0;
+  fx.flashes.length = 0;
+  fx.debris.length = 0;
   if (fx.ctx) fx.ctx.clearRect(0, 0, fx.w, fx.h);
   fx.dirty = false;
 }
@@ -2410,6 +2586,23 @@ function flashBaseHit() {
   setTimeout(() => els.hitFlash.classList.remove('show'), 540);
 }
 
+/* Ralentit un instant les autres vaisseaux quand un mot vient d'être détruit. */
+function triggerSlowMo() {
+  let affected = false;
+  for (const e of state.enemies) {
+    if (e.dying) continue;
+    e.slow = true;
+    affected = true;
+  }
+  if (!affected) { state.slowTimer = 0; return; }
+  state.slowTimer = SLOWMO_DURATION;
+  if (els.slowFlash) {
+    els.slowFlash.classList.remove('show');
+    void els.slowFlash.offsetWidth;
+    els.slowFlash.classList.add('show');
+  }
+}
+
 function floatScore(x, y, text, extraClass) {
   const el = document.createElement('div');
   el.className = 'float-score' + (extraClass ? ' ' + extraClass : '');
@@ -2500,6 +2693,7 @@ function startGame() {
   state.sessionKeys = {};
   state.sessionConfusions = {};
   state.lastKeyAt = 0;
+  state.slowTimer = 0;
   state.spawnTimer = 0.45;
   state.recordNow = false;
   hideLearnNotice();
@@ -2515,6 +2709,7 @@ function startGame() {
   clearFx();
   els.waveBanner.classList.remove('show');
   els.hitFlash.classList.remove('show');
+  if (els.slowFlash) els.slowFlash.classList.remove('show');
   els.field.classList.remove('is-hit-anim', 'is-wrong');
   els.pauseLayer.hidden = true;
   if (els.game) els.game.classList.remove('is-paused');
@@ -2569,6 +2764,10 @@ function beginPlaying(now) {
 }
 
 const LEARN_ROW_PITCH = 72;
+
+// Ralenti déclenché quand un mot est détruit : les autres vaisseaux ralentissent un peu puis reprennent.
+const SLOWMO_DURATION = 1.3;   // durée totale du ralenti (secondes)
+const SLOWMO_FACTOR = 0.42;    // vitesse des autres vaisseaux au plus fort du ralenti (×0.42)
 
 function spawnEnemy(cfg, entry, placement) {
   const W = els.field.clientWidth;
@@ -2637,7 +2836,7 @@ function spawnEnemy(cfg, entry, placement) {
     word, lang: info.lang, typed: 0,
     x, y: startY, startY, limitY, speed,
     el, wordEl, spans,
-    threat: '', dying: false
+    threat: '', dying: false, slow: false
   });
 }
 
@@ -2702,12 +2901,18 @@ function stepGame(dt, now) {
     state.spawnTimer = 0.35;
   }
 
+  // Ralenti après un mot détruit (les vaisseaux déjà présents à ce moment-là)
+  if (state.slowTimer > 0) state.slowTimer = Math.max(0, state.slowTimer - dt);
+  const slowRatio = SLOWMO_DURATION > 0 ? clamp(state.slowTimer / SLOWMO_DURATION, 0, 1) : 0;
+  const slowEase = slowRatio * slowRatio * (3 - 2 * slowRatio);
+  const slowMul = 1 - (1 - SLOWMO_FACTOR) * slowEase;
+
   // Déplacement des vaisseaux
   for (let i = state.enemies.length - 1; i >= 0; i--) {
     const e = state.enemies[i];
     if (e.dying) continue;
     e.limitY = limitY;
-    e.y += e.speed * dt;
+    e.y += e.speed * (e.slow ? slowMul : 1) * dt;
     e.el.style.transform = 'translate(-50%, ' + e.y.toFixed(2) + 'px)';
 
     const denom = Math.max(1, limitY - e.startY);
@@ -2771,8 +2976,9 @@ function destroyEnemy(enemy) {
   setTimeout(() => { if (deadEl.isConnected) deadEl.remove(); }, 300);
 
   Sound.destroy();
-  spawnExplosion(pos.x, pos.y, false);
+  spawnWordExplosion(enemy, pos.x, pos.y);
   addBeam(pos.x, pos.y);
+  triggerSlowMo();
   floatScore(pos.x, pos.y, '+' + bonus);
   if (state.combo >= 8 && state.combo % 4 === 0) {
     floatScore(pos.x, pos.y - 28, 'COMBO x' + state.combo, 'combo');
@@ -2966,11 +3172,13 @@ function resetRunDom() {
   clearFx();
   hideLearnNotice();
   state.langBag = [];
+  state.slowTimer = 0;
   if (els.pauseLayer) els.pauseLayer.hidden = true;
   if (els.game) els.game.classList.remove('is-paused');
   if (els.countdown) els.countdown.classList.add('is-hidden');
   if (els.waveBanner) els.waveBanner.classList.remove('show');
   if (els.hitFlash) els.hitFlash.classList.remove('show');
+  if (els.slowFlash) els.slowFlash.classList.remove('show');
   if (els.field) els.field.classList.remove('is-hit-anim', 'is-wrong');
   if (els.keyboard) els.keyboard.classList.remove('has-target');
   if (els.keys) Object.keys(els.keys).forEach(k => els.keys[k].classList.remove('is-next', 'is-hit', 'is-bad'));
@@ -3118,6 +3326,7 @@ function cacheEls() {
   els.learnNoticeText = $('#learn-notice-text');
   els.waveBanner = $('#wave-banner');
   els.hitFlash = $('#hit-flash');
+  els.slowFlash = $('#slow-flash');
   els.countdown = $('#countdown');
   els.countdownText = $('#countdown-text');
   els.countdownSub = $('#countdown-sub');
