@@ -4,7 +4,8 @@ ARMELcode — Jeu de frappe spatial (PC & mobile)
 Un seul fichier : index.html. Aucune installation, aucun compte, aucune connexion internet requise.
 
 EN LIGNE
-- Jouer directement dans le navigateur : https://armelswith.github.io/ARMELcode/
+- Lien principal : https://armelcode.netlify.app/ (Netlify, gratuit)
+- Lien de secours : https://armelswith.github.io/ARMELcode/ (GitHub Pages, gratuit)
 - Code source : https://github.com/armelswith/ARMELcode
 
 COMMENT JOUER
