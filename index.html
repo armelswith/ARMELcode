@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'self'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'self' https://app.netlify.com https://app.netlifystg.com; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#050814">
   <title>ARMELcode — Maîtrise ton clavier en jouant</title>
-  <meta name="description" content="ARMELcode, le jeu de frappe spatial pour apprendre à connaître les touches de son clavier : français (AZERTY), anglais, espagnol et italien (QWERTY). Mode Apprentissage adaptatif et mode Arcade, difficulté progressive à chaque niveau.">
+  <meta name="description" content="ARMELcode, le jeu de frappe spatial pour apprendre à connaître les touches de son clavier AZERTY : mots français, anglais, espagnol et italien mélangés selon le niveau. Mode Apprentissage adaptatif et mode Arcade, difficulté progressive à chaque niveau.">
   <meta name="author" content="Armel">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23070d22'/%3E%3Crect x='11' y='15' width='42' height='34' rx='8' fill='none' stroke='%234ce3ff' stroke-width='4'/%3E%3Ctext x='32' y='41' font-family='Consolas,monospace' font-size='23' font-weight='700' text-anchor='middle' fill='%23b174ff'%3EA%3C/text%3E%3C/svg%3E">
   <style>
@@ -235,47 +237,6 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   font-size: 13px;
   text-align: center;
 }
-
-/* Profils */
-.profiles { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.profile {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 15px 8px 9px;
-  border-radius: 14px;
-  border: 1px solid var(--line);
-  background: rgba(13, 21, 46, 0.62);
-  color: var(--text);
-  cursor: pointer;
-  transition: 0.18s;
-  text-align: left;
-}
-.profile:hover { border-color: var(--line-strong); transform: translateY(-1px); }
-.profile.is-active {
-  border-color: rgba(76, 227, 255, 0.65);
-  background: linear-gradient(135deg, rgba(76, 227, 255, 0.16), rgba(177, 116, 255, 0.1));
-  box-shadow: 0 0 0 1px rgba(76, 227, 255, 0.18), 0 8px 26px rgba(76, 227, 255, 0.12);
-}
-.profile-flag {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 12px;
-  letter-spacing: 0.5px;
-  color: #04101f;
-  background: linear-gradient(135deg, #7ce9ff, #7c9dff);
-  flex-shrink: 0;
-}
-.profile[data-profile="en"] .profile-flag { background: linear-gradient(135deg, #ffd37a, #ff9f7a); }
-.profile[data-profile="es"] .profile-flag { background: linear-gradient(135deg, #ffb36b, #ff6b6b); }
-.profile[data-profile="it"] .profile-flag { background: linear-gradient(135deg, #8dffb0, #4ce3ff); }
-.profile-text { display: flex; flex-direction: column; line-height: 1.2; }
-.profile-text strong { font-size: 14px; }
-.profile-text small { color: var(--muted); font-size: 11.5px; }
 
 /* Modes */
 .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -1097,8 +1058,6 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 @media (max-height: 660px) {
   .subtitle, .mode-points, .menu-foot { display: none; }
   .mode-desc { font-size: 12px; }
-  .profile { padding: 5px 12px 5px 7px; }
-  .profile-flag { width: 28px; height: 28px; }
   .kb-finger { display: none; }
   .key { height: 30px; }
   .keyboard { gap: 4px; }
@@ -1190,10 +1149,21 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .kb-finger { display: flex; font-size: 11.5px; gap: 6px; }
   .kb-finger .dot { width: 9px; height: 9px; }
 
-  .keyboard { gap: 5px; }
-  .kb-row { gap: clamp(3px, 1vw, 5px); padding-left: calc(var(--indent, 0px) * 0.5); }
+  /* Clavier tactile : centré, sans décalage ni retrait, touches de largeur égale.
+     Chaque rangée utilise la même largeur de touche (base 10 colonnes) puis est centrée. */
+  .keyboard { width: 100%; max-width: 620px; gap: 5px; align-items: center; }
+  .kb-row {
+    --kgap: clamp(3px, 1vw, 5px);
+    gap: var(--kgap);
+    padding-left: 0;
+    width: 100%;
+    justify-content: center;
+  }
   .key {
-    width: clamp(26px, 8.1vw, 44px);
+    flex: 0 0 calc((100% - 9 * var(--kgap)) / 10);
+    width: auto;
+    min-width: 0;
+    max-width: 44px;
     height: clamp(40px, 5.4vh, 50px);
     border-radius: 8px;
     font-size: 14px;
@@ -1214,6 +1184,13 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .game.is-paused .field { z-index: 95; }
   .pause-layer { position: fixed; inset: 0; z-index: 90; border-radius: 0; overflow-y: auto; padding: 14px; }
   .pause-card { margin: auto; max-height: 100%; }
+}
+
+/* Téléphone étroit (≤ 350 px) : on garde les 10 touches par rangée sans débordement */
+@media (hover: none) and (pointer: coarse) and (max-width: 350px) {
+  #screen-game { padding: 4px; }
+  .keyboard-panel { padding-left: 4px; padding-right: 4px; }
+  .kb-row { --kgap: 2px; }
 }
 
 /* Téléphone en paysage : on compacte pour que le clavier reste visible */
@@ -1271,34 +1248,15 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
             <div class="logo" aria-label="ARMELcode">
               <span class="logo-bracket" aria-hidden="true">&lt;</span><span class="logo-armel">ARMEL</span><span class="logo-code">code</span><span class="logo-bracket" aria-hidden="true">/&gt;</span><span class="logo-cursor" aria-hidden="true">_</span>
             </div>
-            <span class="brand-badge">Jeu de frappe · 4 langues · PC &amp; mobile</span>
+            <span class="brand-badge">Jeu de frappe · 4 langues mélangées · PC &amp; mobile</span>
           </div>
           <h1 class="tagline">Apprends à taper <span>sans regarder</span> ton clavier.</h1>
-          <p class="subtitle">Chaque vaisseau porte un mot : tape-le pour le détruire. Chaque mot détruit explose en lettres et ralentit un instant les autres vaisseaux. La bonne touche s'allume, le bon doigt s'affiche, et la difficulté grimpe à chaque niveau. Sur ordinateur, joue avec ton clavier physique ; sur téléphone ou tablette, tape sur les touches du clavier à l'écran. En Apprentissage, les mots français, anglais, espagnol et italien arrivent par 2 ou 3, puis de plus en plus nombreux à chaque niveau, et le jeu cible les touches que tu maîtrises le moins.</p>
+          <p class="subtitle">Chaque vaisseau porte un mot : tape-le pour le détruire. Chaque mot détruit explose en lettres et ralentit un instant les autres vaisseaux. La bonne touche s'allume, le bon doigt s'affiche, et la difficulté grimpe à chaque niveau. Sur ordinateur, joue avec ton clavier physique (AZERTY) ; sur téléphone ou tablette, tape sur les touches du clavier à l'écran. Les mots français, anglais, espagnol et italien sont mélangés selon ton niveau : le français domine au début, puis les quatre langues s'équilibrent. En Apprentissage, les mots arrivent par 2 ou 3, puis de plus en plus nombreux, et le jeu cible les touches que tu maîtrises le moins.</p>
         </header>
 
         <div class="touch-warning" role="note">
           <span aria-hidden="true">📱</span>
           <span>Sur téléphone ou tablette : tape sur les touches du clavier à l'écran. Sur ordinateur : utilise ton clavier physique.</span>
-        </div>
-
-        <div class="profiles" role="group" aria-label="Langue et disposition du clavier">
-          <button type="button" class="profile" data-profile="fr" aria-pressed="false">
-            <span class="profile-flag" aria-hidden="true">FR</span>
-            <span class="profile-text"><strong>Français</strong><small>AZERTY</small></span>
-          </button>
-          <button type="button" class="profile" data-profile="en" aria-pressed="false">
-            <span class="profile-flag" aria-hidden="true">EN</span>
-            <span class="profile-text"><strong>English</strong><small>QWERTY</small></span>
-          </button>
-          <button type="button" class="profile" data-profile="es" aria-pressed="false">
-            <span class="profile-flag" aria-hidden="true">ES</span>
-            <span class="profile-text"><strong>Español</strong><small>QWERTY</small></span>
-          </button>
-          <button type="button" class="profile" data-profile="it" aria-pressed="false">
-            <span class="profile-flag" aria-hidden="true">IT</span>
-            <span class="profile-text"><strong>Italiano</strong><small>QWERTY</small></span>
-          </button>
         </div>
 
         <div class="modes" role="group" aria-label="Mode de jeu">
@@ -1308,7 +1266,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
               <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2.6"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/></svg>
             </span>
             <span class="mode-name">Apprentissage</span>
-            <span class="mode-desc">Le mode pour progresser vraiment : les mots arrivent par 2 ou 3 (français, anglais, espagnol et italien mélangés), puis de plus en plus nombreux à chaque niveau. Le jeu repère tes touches fragiles et les fait revenir plus souvent.</span>
+            <span class="mode-desc">Le mode pour progresser vraiment : les mots arrivent par 2 ou 3 (français, anglais, espagnol et italien mélangés selon ton niveau), puis de plus en plus nombreux à chaque niveau. Le jeu repère tes touches fragiles et les fait revenir plus souvent.</span>
             <span class="mode-points"><span>Touches faibles ciblées</span><span>2 ou 3 mots puis +</span><span>4 langues mélangées</span><span>5 vies</span></span>
           </button>
           <button type="button" class="mode" data-mode="arcade" aria-pressed="false">
@@ -1317,7 +1275,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
               <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c3.2 1.6 5 4.6 5 8.5 0 2.2-.7 4.2-2 6H9c-1.3-1.8-2-3.8-2-6 0-3.9 1.8-6.9 5-8.5Z"/><circle cx="12" cy="9.5" r="1.7"/><path d="M9 17.5c-1.6.7-2.6 1.9-3 3.5 1.6-.2 3-.9 4-2M15 17.5c1.6.7 2.6 1.9 3 3.5-1.6-.2-3-.9-4-2"/></svg>
             </span>
             <span class="mode-name">Arcade</span>
-            <span class="mode-desc">Le défi vitesse : vagues rapides, vaisseaux de plus en plus nombreux et mots jusqu'à 10 lettres. Trois vies seulement, mais une vie offerte toutes les 5 vagues.</span>
+            <span class="mode-desc">Le défi vitesse : vagues rapides, vaisseaux de plus en plus nombreux, mots jusqu'à 10 lettres et 4 langues mélangées selon ton niveau. Trois vies seulement, mais une vie offerte toutes les 5 vagues.</span>
             <span class="mode-points"><span>Score &amp; combos</span><span>3 vies</span><span>Vagues sans fin</span><span>Jusqu'à 10 lettres</span></span>
           </button>
         </div>
@@ -1444,7 +1402,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
     <section class="screen" id="screen-result" aria-label="Résultats de la partie">
       <div class="result">
         <div class="result-head">
-          <span class="result-badge" id="result-badge">Apprentissage · Français AZERTY</span>
+          <span class="result-badge" id="result-badge">Apprentissage · AZERTY · 4 langues</span>
           <span class="result-record" id="result-record" hidden>Nouveau record</span>
         </div>
         <h2 class="result-title" id="result-title">Partie terminée</h2>
@@ -1570,7 +1528,7 @@ const LAYOUT_DEFS = {
     typeWord: 'Tape',
     fingerLabel: 'Doigt :',
     noticeBadge: 'Nouveau',
-    noticeText: '2 ou 3 mots à la fois — en français, anglais, espagnol et italien — et de plus en plus à chaque niveau !',
+    noticeText: '2 ou 3 mots à la fois — en français, anglais, espagnol et italien, mélangés selon ton niveau — et de plus en plus à chaque niveau !',
     waitHint: 'Tape la 1ʳᵉ lettre d\'un vaisseau pour le verrouiller…',
     fieldHint: '<strong>Astuce :</strong> tape la 1ʳᵉ lettre d\'un vaisseau pour le verrouiller, puis le mot entier.',
     newLife: '+1 vie',
@@ -1670,6 +1628,14 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const formatNum = n => Math.round(n).toLocaleString('fr-FR');
+const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+const safeCount = (v, max) => {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return 0;
+  return Math.min(max, Math.max(0, Math.floor(n)));
+};
 
 /* ---------- Sauvegarde locale ---------- */
 const STORE_KEY = 'armelcode_v1';
@@ -1690,27 +1656,36 @@ function defaultStore() {
 }
 function sanitizeProfileData(raw) {
   const out = defaultProfileData();
-  if (!raw || typeof raw !== 'object') return out;
-  out.best.learn = Math.max(0, Number(raw.best && raw.best.learn) || 0);
-  out.best.arcade = Math.max(0, Number(raw.best && raw.best.arcade) || 0);
-  out.games = Math.max(0, Number(raw.games) || 0);
-  out.words = Math.max(0, Number(raw.words) || 0);
-  if (raw.keys && typeof raw.keys === 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  out.best.learn = safeCount(raw.best && raw.best.learn, 1e9);
+  out.best.arcade = safeCount(raw.best && raw.best.arcade, 1e9);
+  out.games = safeCount(raw.games, 1e7);
+  out.words = safeCount(raw.words, 1e7);
+  // Seules les 26 lettres minuscules sont acceptées comme clés (aucune clé arbitraire ni prototype).
+  if (raw.keys && typeof raw.keys === 'object' && !Array.isArray(raw.keys)) {
+    let n = 0;
     for (const ch of Object.keys(raw.keys)) {
+      if (n >= 26) break;
+      if (!/^[a-z]$/.test(ch)) continue;
       const s = raw.keys[ch];
-      if (!s || typeof s !== 'object') continue;
+      if (!s || typeof s !== 'object' || Array.isArray(s)) continue;
       out.keys[ch] = {
-        hits: Math.max(0, Number(s.hits) || 0),
-        errors: Math.max(0, Number(s.errors) || 0),
-        time: Math.max(0, Number(s.time) || 0),
-        count: Math.max(0, Number(s.count) || 0)
+        hits: safeCount(s.hits, 1e7),
+        errors: safeCount(s.errors, 1e7),
+        time: safeCount(s.time, 1e9),
+        count: safeCount(s.count, 1e7)
       };
+      n++;
     }
   }
-  if (raw.confusions && typeof raw.confusions === 'object') {
+  // Confusions uniquement au format « a>b » (deux lettres minuscules), compteur borné.
+  if (raw.confusions && typeof raw.confusions === 'object' && !Array.isArray(raw.confusions)) {
+    let n = 0;
     for (const k of Object.keys(raw.confusions)) {
-      const n = Math.max(0, Number(raw.confusions[k]) || 0);
-      if (n > 0) out.confusions[k] = n;
+      if (n >= 676) break;
+      if (!/^[a-z]>[a-z]$/.test(k)) continue;
+      const count = safeCount(raw.confusions[k], 1e7);
+      if (count > 0) { out.confusions[k] = count; n++; }
     }
   }
   return out;
@@ -1721,12 +1696,13 @@ function loadStore() {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return base;
     const s = JSON.parse(raw);
-    if (!s || typeof s !== 'object') return base;
-    base.profile = PROFILES[s.profile] ? s.profile : 'fr';
+    if (!s || typeof s !== 'object' || Array.isArray(s)) return base;
+    // Un seul profil de jeu (clavier AZERTY, interface française) : les anciennes valeurs sont ignorées.
+    base.profile = 'fr';
     base.mode = s.mode === 'arcade' ? 'arcade' : 'learn';
     base.sound = s.sound !== false;
     for (const id of PROFILE_IDS) base.data[id] = sanitizeProfileData(s.data && s.data[id]);
-  } catch (err) { /* stockage indisponible : on joue sans sauvegarde */ }
+  } catch (err) { /* stockage indisponible ou données invalides : on repart sur des valeurs sûres */ }
   return base;
 }
 function saveStore() {
@@ -1963,8 +1939,8 @@ const state = {
   screen: 'menu',
   phase: 'idle',            // idle | countdown | playing | paused | over
   mode: store.mode,
-  profileId: store.profile,
-  profile: PROFILES[store.profile],
+  profileId: 'fr',
+  profile: PROFILES.fr,
 
   score: 0,
   combo: 0,
@@ -2109,25 +2085,57 @@ function lenRange(mode, wave) {
   return [minL, maxL];
 }
 
-// Mélange les langues en Apprentissage (FR, EN, ES, IT) grâce à un sac mélangé :
-// sur 4 tirages consécutifs, les 4 langues sortent toutes.
-function nextLearnLang() {
-  if (!Array.isArray(state.langBag)) state.langBag = [];
-  if (!state.langBag.length) {
-    const bag = PROFILE_IDS.slice();
-    for (let i = bag.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp;
-    }
-    state.langBag = bag;
+// Mélange des langues selon le niveau : le français domine au début de la progression,
+// puis l'anglais, l'espagnol et l'italien s'équilibrent avec lui.
+// Chaque sac contient un nombre fixe de mots par langue, répartis pour éviter les répétitions.
+const LANG_PLANS = [
+  { fr: 4, en: 1, es: 1, it: 1 }, // niveau 1 : 4 FR + 1 EN + 1 ES + 1 IT (7 mots)
+  { fr: 3, en: 2, es: 2, it: 1 }, // niveau 2 : 3 FR + 2 EN + 2 ES + 1 IT (8 mots)
+  { fr: 2, en: 2, es: 2, it: 2 }  // niveau 3 et plus : parts égales (8 mots)
+];
+function langPlanForWave(wave) {
+  const idx = clamp((wave | 0) - 1, 0, LANG_PLANS.length - 1);
+  return LANG_PLANS[idx];
+}
+function buildLangBag(wave) {
+  const plan = langPlanForWave(wave);
+  const pools = {};
+  let total = 0;
+  for (const id of PROFILE_IDS) {
+    pools[id] = plan[id] || 0;
+    total += pools[id];
   }
+  const bag = [];
+  let last = null;
+  for (let i = 0; i < total; i++) {
+    // On pioche d'abord dans la langue la plus représentée, sans répéter la précédente si possible.
+    let best = -1;
+    const choices = [];
+    for (const id of PROFILE_IDS) {
+      if (!pools[id] || id === last) continue;
+      if (pools[id] > best) { best = pools[id]; choices.length = 0; choices.push(id); }
+      else if (pools[id] === best) choices.push(id);
+    }
+    if (!choices.length) {
+      for (const id of PROFILE_IDS) if (pools[id] > 0) { choices.push(id); break; }
+    }
+    const pick = choices[Math.floor(Math.random() * choices.length)];
+    bag.push(pick);
+    pools[pick]--;
+    last = pick;
+  }
+  // pop() servira les premiers mots de cette séquence équilibrée.
+  return bag.reverse();
+}
+function nextWordLang() {
+  if (!Array.isArray(state.langBag) || !state.langBag.length) state.langBag = buildLangBag(state.wave);
   return state.langBag.pop();
 }
 
 function pickWordEntry() {
   const range = lenRange(state.mode, state.wave);
   const minL = range[0], maxL = range[1];
-  const lang = state.mode === 'learn' ? nextLearnLang() : state.profileId;
+  const lang = nextWordLang();
   const words = WORDS[lang] || getProfile().words;
   const isUsed = w => state.usedWords.indexOf(lang + ':' + w) !== -1;
 
@@ -2483,23 +2491,23 @@ function updateTargetUI() {
   clearNextKey();
   if (!active) {
     els.keyboard.classList.remove('has-target');
-    els.kbNext.innerHTML = '<span class="kb-wait">' + prof.waitHint + '</span>';
+    els.kbNext.innerHTML = '<span class="kb-wait">' + escHtml(prof.waitHint) + '</span>';
     els.kbFinger.innerHTML = '';
     els.kbFinger.style.removeProperty('--fc');
     return;
   }
   const expected = active.word[active.typed];
   const finger = FINGERS[fingerOf(expected)];
-  let html = '<span class="kb-prefix">' + prof.typeWord + '</span>';
+  let html = '<span class="kb-prefix">' + escHtml(prof.typeWord) + '</span>';
   for (let i = 0; i < active.word.length; i++) {
-    const ch = active.word[i];
+    const ch = escHtml(active.word[i]);
     if (i < active.typed) html += '<span class="ch-done">' + ch + '</span>';
-    else if (i === active.typed) html += '<span class="ch-now" style="--fc:' + finger.color + '">' + ch + '</span>';
+    else if (i === active.typed) html += '<span class="ch-now" style="--fc:' + escHtml(finger.color) + '">' + ch + '</span>';
     else html += '<span class="ch-todo">' + ch + '</span>';
   }
   els.kbNext.innerHTML = html;
   els.kbFinger.style.setProperty('--fc', finger.color);
-  els.kbFinger.innerHTML = '<span class="dot"></span><span class="kb-finger-label">' + prof.fingerLabel + '</span> ' + fingerName(fingerOf(expected), prof.lang);
+  els.kbFinger.innerHTML = '<span class="dot"></span><span class="kb-finger-label">' + escHtml(prof.fingerLabel) + '</span> ' + escHtml(fingerName(fingerOf(expected), prof.lang));
   els.keyboard.classList.add('has-target');
   const keyEl = els.keys[expected];
   if (keyEl) {
@@ -2619,7 +2627,13 @@ function floatScore(x, y, text, extraClass) {
 
 function showWaveBanner(main, sub) {
   const b = els.waveBanner;
-  b.innerHTML = '<span>' + main + '</span><small>' + (sub || '') + '</small>';
+  b.textContent = '';
+  const mainEl = document.createElement('span');
+  mainEl.textContent = main;
+  const subEl = document.createElement('small');
+  subEl.textContent = sub || '';
+  b.appendChild(mainEl);
+  b.appendChild(subEl);
   b.classList.remove('show');
   void b.offsetWidth;
   b.classList.add('show');
@@ -2667,8 +2681,8 @@ function startGame() {
   if (state.bannerTimer) { clearTimeout(state.bannerTimer); state.bannerTimer = null; }
 
   state.mode = store.mode;
-  state.profileId = store.profile;
-  state.profile = PROFILES[state.profileId];
+  state.profileId = 'fr';
+  state.profile = PROFILES.fr;
   const prof = state.profile;
 
   // Textes d'entraînement dans la langue apprise (l'interface générale reste en français)
@@ -2719,8 +2733,10 @@ function startGame() {
   els.fieldHint.classList.remove('is-hidden');
 
   // HUD
-  els.hudMode.innerHTML = modeLabel(state.mode) + ' <span>' + state.profile.name + ' · ' + state.profile.sub +
-    (state.mode === 'learn' ? ' · 4 langues' : '') + '</span>';
+  els.hudMode.textContent = modeLabel(state.mode) + ' ';
+  const hudSub = document.createElement('span');
+  hudSub.textContent = 'AZERTY · 4 langues';
+  els.hudMode.appendChild(hudSub);
   updateHudScore();
   updateHudWave();
   updateWaveProgress();
@@ -2813,6 +2829,7 @@ function spawnEnemy(cfg, entry, placement) {
   el.className = 'enemy';
   el.dataset.id = String(state.nextId);
   el.dataset.lang = info.lang;
+  el.lang = info.lang;
 
   const craft = document.createElement('div');
   craft.className = 'enemy-craft';
@@ -3002,6 +3019,7 @@ function destroyEnemy(enemy) {
 function advanceWave() {
   state.wave++;
   state.killsInWave = 0;
+  state.langBag = []; // le nouveau niveau applique aussitôt son propre mélange de langues
   const cfg = getWaveConfig(state.mode, state.wave);
   state.waveTarget = cfg.waveTarget;
   state.score += 50 * state.wave;
@@ -3051,6 +3069,7 @@ function registerMiss(pressed, active) {
 
 function handleChar(ch) {
   if (state.phase !== 'playing') return;
+  if (typeof ch !== 'string' || !/^[a-z]$/.test(ch)) return;
   const now = performance.now();
   hideHint();
   hideLearnNotice();
@@ -3286,7 +3305,8 @@ function gameFrame(now) {
     } else if (state.phase === 'playing') {
       stepGame(dt, now);
     }
-    updateFx(dt);
+    // En pause, les effets (explosions, étincelles) sont figés comme le reste de la partie.
+    if (state.phase !== 'paused') updateFx(dt);
   }
   requestAnimationFrame(gameFrame);
 }
@@ -3303,7 +3323,6 @@ function cacheEls() {
   };
   els.btnPlay = $('#btn-play');
   els.dashboard = $('#menu-dashboard');
-  els.profileBtns = $$('.profile');
   els.modeBtns = $$('.mode');
 
   els.game = $('.game');
@@ -3371,10 +3390,11 @@ function showScreen(name) {
    Clavier visuel
    ============================================================ */
 function renderKeyboard() {
-  const prof = PROFILES[state.profileId];
+  const prof = getProfile();
   els.keyboard.innerHTML = '';
   els.keys = {};
   state.nextKeyEl = null;
+  els.keyboard.setAttribute('aria-label', 'Clavier visuel ' + prof.sub + ' — touche les lettres pour jouer');
   prof.rows.forEach((row, r) => {
     const rowEl = document.createElement('div');
     rowEl.className = 'kb-row';
@@ -3384,6 +3404,8 @@ function renderKeyboard() {
       key.className = 'key';
       key.dataset.key = ch;
       key.textContent = ch.toUpperCase();
+      key.setAttribute('role', 'button');
+      key.setAttribute('aria-label', 'Touche ' + ch.toUpperCase());
       const fid = prof.charToFinger[ch];
       const finger = FINGERS[fid];
       key.style.setProperty('--fc', finger.color);
@@ -3397,28 +3419,20 @@ function renderKeyboard() {
 }
 
 function renderLegend() {
-  const prof = PROFILES[state.profileId];
+  const prof = getProfile();
   const present = new Set(Object.values(prof.charToFinger));
   els.kbLegend.innerHTML = FINGER_ORDER.filter(f => present.has(f)).map(f => {
     const finger = FINGERS[f];
-    return '<span class="finger-item" style="--fc:' + finger.color + '"><i></i>' + fingerShort(f, prof.lang) + '</span>';
+    return '<span class="finger-item" style="--fc:' + finger.color + '"><i></i>' + escHtml(fingerShort(f, prof.lang)) + '</span>';
   }).join('');
-}
-
-function updateProfileMeta() {
-  els.profileBtns.forEach(btn => {
-    const prof = PROFILES[btn.dataset.profile];
-    const sub = $('.profile-text small', btn);
-    if (prof && sub) sub.textContent = prof.sub + ' · ' + formatNum(prof.words.length) + ' mots';
-  });
 }
 
 /* ============================================================
    Menu : tableau de bord
    ============================================================ */
 function renderDashboard() {
-  const pData = store.data[state.profileId];
-  const prof = PROFILES[state.profileId];
+  const pData = store.data.fr;
+  const prof = PROFILES.fr;
   let hits = 0, errs = 0, mastered = 0;
   for (const ch of prof.letters) {
     const s = pData.keys[ch];
@@ -3441,7 +3455,7 @@ function renderDashboard() {
   } else {
     keysHtml = weak.map(k => {
       const color = FINGERS[prof.charToFinger[k.ch]].color;
-      return '<span class="key-chip" style="--fc:' + color + '">' + k.ch.toUpperCase() +
+      return '<span class="key-chip" style="--fc:' + escHtml(color) + '">' + escHtml(k.ch.toUpperCase()) +
         '<small>' + Math.round(k.acc * 100) + '%</small></span>';
     }).join('');
   }
@@ -3470,23 +3484,6 @@ function setMode(mode) {
     btn.classList.toggle('is-active', on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
-  renderDashboard();
-  Sound.ui();
-}
-
-function setProfile(id) {
-  if (!PROFILES[id] || store.profile === id) return;
-  store.profile = id;
-  state.profileId = id;
-  state.profile = PROFILES[id];
-  saveStore();
-  els.profileBtns.forEach(btn => {
-    const on = btn.dataset.profile === id;
-    btn.classList.toggle('is-active', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
-  renderKeyboard();
-  renderLegend();
   renderDashboard();
   Sound.ui();
 }
@@ -3535,6 +3532,8 @@ function showResults() {
   if (els.game) els.game.classList.remove('is-paused');
   if (els.countdown) els.countdown.classList.add('is-hidden');
   if (els.waveBanner) els.waveBanner.classList.remove('show');
+  if (els.hitFlash) els.hitFlash.classList.remove('show');
+  if (els.slowFlash) els.slowFlash.classList.remove('show');
   if (els.keys) Object.keys(els.keys).forEach(k => els.keys[k].classList.remove('is-next', 'is-hit', 'is-bad'));
   state.nextKeyEl = null;
   if (els.keyboard) els.keyboard.classList.remove('has-target');
@@ -3583,7 +3582,7 @@ function topConfusion() {
 }
 
 function buildAdvice(acc, wpm) {
-  const prof = PROFILES[state.profileId];
+  const prof = PROFILES.fr;
   const parts = [];
   const total = state.correct + state.errors;
 
@@ -3603,7 +3602,7 @@ function buildAdvice(acc, wpm) {
     .filter(k => k.errors > 0)
     .map(k => k.ch.toUpperCase());
   if (weak.length) {
-    parts.push('À retravailler en priorité : <strong>' + weak.join(', ') + '</strong>. Le mode Apprentissage cible déjà ces touches.');
+    parts.push('À retravailler en priorité : <strong>' + escHtml(weak.join(', ')) + '</strong>. Le mode Apprentissage cible déjà ces touches.');
   } else if (state.wordsDestroyed >= 4 && acc >= 95) {
     if (wpm >= 35) {
       parts.push('Tu es prêt à tester le mode <strong>Arcade</strong> pour mettre ta vitesse à l\'épreuve.');
@@ -3614,21 +3613,21 @@ function buildAdvice(acc, wpm) {
 
   const conf = topConfusion();
   if (conf && conf.count >= 2) {
-    parts.push('Confusion fréquente : <strong>' + conf.a.toUpperCase() + ' → ' + conf.b.toUpperCase() + '</strong> (' +
-      conf.count + ' fois). Ralentis sur ces deux touches.');
+    parts.push('Confusion fréquente : <strong>' + escHtml(String(conf.a || '').toUpperCase()) + ' → ' +
+      escHtml(String(conf.b || '').toUpperCase()) + '</strong> (' + conf.count + ' fois). Ralentis sur ces deux touches.');
   }
   return parts.join(' ');
 }
 
 function renderResult() {
-  const prof = PROFILES[state.profileId];
-  const pData = store.data[state.profileId];
+  const prof = PROFILES.fr;
+  const pData = store.data.fr;
   const modeTxt = modeLabel(state.mode);
   const acc = computeAccuracy();
   const wpm = computeWpm();
   const best = pData.best[state.mode] || 0;
 
-  els.resultBadge.textContent = modeTxt + ' · ' + prof.name + ' ' + prof.sub;
+  els.resultBadge.textContent = modeTxt + ' · AZERTY · 4 langues';
   els.resultBadge.classList.toggle('arcade', state.mode === 'arcade');
   els.resultRecord.hidden = !state.recordNow;
 
@@ -3651,8 +3650,8 @@ function renderResult() {
     { label: 'Temps de jeu', value: formatDuration(state.elapsed), small: modeTxt.toLowerCase() }
   ];
   els.resultGrid.innerHTML = stats.map(s =>
-    '<div class="res-stat' + (s.accent ? ' accent' : '') + '"><span>' + s.label + '</span><strong>' + s.value +
-    '</strong><small>' + s.small + '</small></div>'
+    '<div class="res-stat' + (s.accent ? ' accent' : '') + '"><span>' + escHtml(s.label) + '</span><strong>' + escHtml(s.value) +
+    '</strong><small>' + escHtml(s.small) + '</small></div>'
   ).join('');
 
   els.resultAdvice.innerHTML = '<span class="advice-icon" aria-hidden="true">💡</span><div>' + buildAdvice(acc, wpm) + '</div>';
@@ -3664,8 +3663,8 @@ function renderResult() {
     els.resultKeys.innerHTML = rows.map(r => {
       const color = FINGERS[prof.charToFinger[r.ch]].color;
       const pct = Math.round(r.acc * 100);
-      return '<div class="rk-row" style="--fc:' + color + '">' +
-        '<span class="rk-key">' + r.ch.toUpperCase() + '</span>' +
+      return '<div class="rk-row" style="--fc:' + escHtml(color) + '">' +
+        '<span class="rk-key">' + escHtml(r.ch.toUpperCase()) + '</span>' +
         '<div class="rk-bar"><i style="width:' + Math.max(4, pct) + '%"></i></div>' +
         '<span class="rk-meta"><b>' + pct + '%</b> · ' + r.errors + ' err.</span>' +
       '</div>';
@@ -3681,7 +3680,6 @@ function renderResult() {
    ============================================================ */
 function bindEvents() {
   els.btnPlay.addEventListener('click', () => { Sound.init(); Sound.ui(); startGame(); });
-  els.profileBtns.forEach(btn => btn.addEventListener('click', () => setProfile(btn.dataset.profile)));
   els.modeBtns.forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
 
   els.btnSound.addEventListener('click', toggleSound);
@@ -3741,22 +3739,18 @@ function bindEvents() {
    ============================================================ */
 function init() {
   cacheEls();
-  state.profileId = store.profile;
-  state.profile = PROFILES[state.profileId];
+  // Un seul profil actif : interface française et clavier AZERTY. Les mots des 4 langues sont mélangés par le moteur.
+  store.profile = 'fr';
+  state.profileId = 'fr';
+  state.profile = PROFILES.fr;
   Sound.enabled = store.sound;
 
-  els.profileBtns.forEach(btn => {
-    const on = btn.dataset.profile === store.profile;
-    btn.classList.toggle('is-active', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  });
   els.modeBtns.forEach(btn => {
     const on = btn.dataset.mode === store.mode;
     btn.classList.toggle('is-active', on);
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
 
-  updateProfileMeta();
   renderKeyboard();
   renderLegend();
   renderDashboard();
