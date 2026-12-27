@@ -1175,7 +1175,10 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 
   .kb-touchbar { display: flex; gap: 8px; }
   .kb-touch-btn { min-height: 40px; padding: 8px 16px; font-size: 13px; }
-  /* Badge Netlify flottant en bas à droite : le bouton Effacer passe à gauche pour rester accessible. */
+  /* Badge Netlify flottant (obligatoire, plan gratuit) : on lui laisse de la place en bas
+     pour qu'il ne recouvre pas les touches du clavier ni les boutons sur téléphone. */
+  body.has-host-badge #screen-game,
+  body.has-host-badge #screen-result { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   body.has-host-badge .kb-touchbar { justify-content: flex-start; }
   body.has-host-badge .kb-touch-hint { display: none; }
 
@@ -1189,6 +1192,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 /* Téléphone étroit (≤ 350 px) : on garde les 10 touches par rangée sans débordement */
 @media (hover: none) and (pointer: coarse) and (max-width: 350px) {
   #screen-game { padding: 4px; }
+  body.has-host-badge #screen-game { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   .keyboard-panel { padding-left: 4px; padding-right: 4px; }
   .kb-row { --kgap: 2px; }
 }
@@ -1196,6 +1200,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
 /* Téléphone en paysage : on compacte pour que le clavier reste visible */
 @media (hover: none) and (pointer: coarse) and (max-height: 520px) {
   #screen-game { padding: 4px; }
+  body.has-host-badge #screen-game { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
   .game { gap: 4px; }
   .hud { padding: 3px 8px; }
   .hud-value { font-size: 15px; }
