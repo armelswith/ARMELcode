@@ -1229,6 +1229,22 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   }
   .learn-notice-badge { font-size: 8px; padding: 2px 6px; }
 }
+/* Clavier sans aide par couleurs : une seule teinte neutre pour toutes les touches,
+   la touche attendue se distingue en blanc, sans code couleur par doigt. */
+#kb-finger, #kb-legend { display: none !important; }
+.keyboard.no-color-guide .key { --fc: #8fb3ff; }
+.keyboard.no-color-guide .key.is-next {
+  color: #04101f;
+  background: linear-gradient(180deg, #ffffff, #dcecff);
+  border-color: #ffffff;
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.65), inset 0 -3px 0 -1px rgba(10, 17, 40, 0.35);
+}
+.float-score.life {
+  color: #a6ff5e;
+  font-size: clamp(18px, 2.8vh, 25px);
+  text-shadow: 0 0 18px rgba(166, 255, 94, 0.85), 0 0 36px rgba(166, 255, 94, 0.45);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -1256,7 +1272,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
             <span class="brand-badge">Jeu de frappe · 4 langues mélangées · PC &amp; mobile</span>
           </div>
           <h1 class="tagline">Apprends à taper <span>sans regarder</span> ton clavier.</h1>
-          <p class="subtitle">Chaque vaisseau porte un mot : tape-le pour le détruire. Chaque mot détruit explose en lettres et ralentit un instant les autres vaisseaux. La bonne touche s'allume, le bon doigt s'affiche, et la difficulté grimpe à chaque niveau. Sur ordinateur, joue avec ton clavier physique (AZERTY) ; sur téléphone ou tablette, tape sur les touches du clavier à l'écran. Les mots français, anglais, espagnol et italien sont mélangés selon ton niveau : le français domine au début, puis les quatre langues s'équilibrent. En Apprentissage, les mots arrivent par 2 ou 3, puis de plus en plus nombreux, et le jeu cible les touches que tu maîtrises le moins.</p>
+          <p class="subtitle">Chaque vaisseau porte un mot : dès que tu tapes sa première lettre, le temps ralentit pour te laisser le finir. Le mot explose en lettres, et plus ton combo grimpe, plus l'explosion est spectaculaire — et chaque série de bonnes touches te rend une vie. La difficulté augmente à chaque niveau. Sur ordinateur, joue avec ton clavier physique (AZERTY) ; sur téléphone ou tablette, tape sur les touches du clavier à l'écran. Les mots français, anglais, espagnol et italien sont mélangés selon ton niveau : le français domine au début, puis les quatre langues s'équilibrent. En Apprentissage, les mots arrivent par 2 ou 3, puis de plus en plus nombreux, et le jeu cible les touches que tu maîtrises le moins.</p>
         </header>
 
         <div class="touch-warning" role="note">
@@ -1386,7 +1402,7 @@ button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
           </div>
         </section>
 
-        <section class="keyboard-panel" aria-label="Clavier visuel et doigt à utiliser">
+        <section class="keyboard-panel" aria-label="Clavier visuel AZERTY">
           <div class="kb-head">
             <div class="kb-next" id="kb-next"></div>
             <div class="kb-finger" id="kb-finger"></div>
@@ -1860,6 +1876,10 @@ const Sound = {
   gameover() {
     [440, 349, 294, 220].forEach((f, i) => this.tone(f, 0.32, { type: 'triangle', vol: 0.065, delay: i * 0.15 }));
   },
+  life() {
+    [660, 880, 1175, 1568].forEach((f, i) => this.tone(f, 0.2, { type: 'triangle', vol: 0.06, delay: i * 0.07 }));
+    this.tone(1568, 0.32, { type: 'sine', vol: 0.04, delay: 0.24 });
+  },
   record() {
     [523, 659, 784, 1046, 1318].forEach((f, i) => this.tone(f, 0.24, { type: 'sine', vol: 0.055, delay: i * 0.09 }));
   }
@@ -2239,30 +2259,38 @@ function spawnExplosion(x, y, red) {
 }
 
 /* Grosse explosion quand un mot est détruit : éclats, ondes de choc, flash et lettres projetées. */
-function spawnWordExplosion(enemy, x, y) {
+function spawnWordExplosion(enemy, x, y, combo) {
   const pal = ['#4ce3ff', '#a6ff5e', '#ffe16b', '#ffffff', '#b174ff', '#ff5fd8'];
   const word = enemy.word || '';
+  // Plus le combo est haut, plus l'explosion est grande et brillante (jusqu'à ×2,3).
+  const power = 1 + Math.min(Math.floor((combo || 0) / 4), 9) * 0.14;
   // Centre de l'explosion gardé à l'intérieur du terrain (un mot détruit tout en haut reste bien visible)
   x = clamp(x, 68, Math.max(68, fx.w - 68));
   y = clamp(y, 62, Math.max(62, fx.h - 86));
 
   // Onde de choc principale + anneaux secondaires
-  fx.rings.push({ x, y, r0: 10, r1: 112, life: 0.48, max: 0.48, color: '#7cf0ff', width: 4.5 });
-  fx.rings.push({ x, y, r0: 6, r1: 152, life: 0.64, max: 0.64, color: '#ff5fd8', width: 2.4, delay: 0.04 });
-  fx.rings.push({ x, y, r0: 4, r1: 84, life: 0.36, max: 0.36, color: '#ffffff', width: 2 });
+  fx.rings.push({ x, y, r0: 10, r1: 112 * power, life: 0.48, max: 0.48, color: '#7cf0ff', width: 4.5 });
+  fx.rings.push({ x, y, r0: 6, r1: 152 * power, life: 0.64, max: 0.64, color: '#ff5fd8', width: 2.4, delay: 0.04 });
+  fx.rings.push({ x, y, r0: 4, r1: 84 * power, life: 0.36, max: 0.36, color: '#ffffff', width: 2 });
+  if (power > 1.2) {
+    fx.rings.push({ x, y, r0: 8, r1: 188 * power, life: 0.72, max: 0.72, color: '#ffe16b', width: 3.2, delay: 0.08 });
+  }
+  if (power > 1.6) {
+    fx.rings.push({ x, y, r0: 4, r1: 220 * power, life: 0.8, max: 0.8, color: '#a6ff5e', width: 2, delay: 0.14 });
+  }
 
   // Flash lumineux au centre
-  fx.flashes.push({ x, y, r0: 10, r1: 122, life: 0.3, max: 0.3, color: '210, 245, 255' });
+  fx.flashes.push({ x, y, r0: 10, r1: 122 * power, life: 0.3, max: 0.3, color: '210, 245, 255' });
 
   // Éclats rapides (traînées lumineuses)
-  const n = 46 + word.length * 3;
+  const n = Math.round((46 + word.length * 3) * power);
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2;
-    const sp = 90 + Math.random() * 430;
+    const sp = (90 + Math.random() * 430) * Math.min(1.5, power);
     fx.particles.push({
       x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
       life: 0.38 + Math.random() * 0.55, max: 0.93,
-      size: 1.4 + Math.random() * 2.4,
+      size: (1.4 + Math.random() * 2.4) * Math.min(1.35, power),
       color: pal[i % pal.length], grav: 150, drag: 2.2, streak: true
     });
   }
@@ -2497,22 +2525,19 @@ function updateTargetUI() {
   if (!active) {
     els.keyboard.classList.remove('has-target');
     els.kbNext.innerHTML = '<span class="kb-wait">' + escHtml(prof.waitHint) + '</span>';
-    els.kbFinger.innerHTML = '';
-    els.kbFinger.style.removeProperty('--fc');
+    if (els.kbFinger) els.kbFinger.innerHTML = '';
     return;
   }
   const expected = active.word[active.typed];
-  const finger = FINGERS[fingerOf(expected)];
   let html = '<span class="kb-prefix">' + escHtml(prof.typeWord) + '</span>';
   for (let i = 0; i < active.word.length; i++) {
     const ch = escHtml(active.word[i]);
     if (i < active.typed) html += '<span class="ch-done">' + ch + '</span>';
-    else if (i === active.typed) html += '<span class="ch-now" style="--fc:' + escHtml(finger.color) + '">' + ch + '</span>';
+    else if (i === active.typed) html += '<span class="ch-now">' + ch + '</span>';
     else html += '<span class="ch-todo">' + ch + '</span>';
   }
   els.kbNext.innerHTML = html;
-  els.kbFinger.style.setProperty('--fc', finger.color);
-  els.kbFinger.innerHTML = '<span class="dot"></span><span class="kb-finger-label">' + escHtml(prof.fingerLabel) + '</span> ' + escHtml(fingerName(fingerOf(expected), prof.lang));
+  if (els.kbFinger) els.kbFinger.innerHTML = '';
   els.keyboard.classList.add('has-target');
   const keyEl = els.keys[expected];
   if (keyEl) {
@@ -2531,10 +2556,13 @@ function setActive(enemy, silent) {
     prev.el.classList.remove('is-target');
     refreshEnemySpans(prev);
   }
+  const wasIdle = state.activeId == null;
   state.activeId = enemy ? enemy.id : null;
   if (enemy) {
     enemy.el.classList.add('is-target');
     refreshEnemySpans(enemy);
+    // Dès la première lettre d'un mot : ralenti immédiat de tous les vaisseaux présents.
+    if (wasIdle) triggerTypingSlow();
   }
   if (!silent) updateTargetUI();
 }
@@ -2602,7 +2630,29 @@ function flashBaseHit() {
   setTimeout(() => els.hitFlash.classList.remove('show'), 540);
 }
 
-/* Ralentit un instant les autres vaisseaux quand un mot vient d'être détruit. */
+function showSlowFlash() {
+  if (els.slowFlash) {
+    els.slowFlash.classList.remove('show');
+    void els.slowFlash.offsetWidth;
+    els.slowFlash.classList.add('show');
+  }
+}
+
+/* Ralentit tous les vaisseaux déjà présents dès que le joueur commence à taper un mot,
+   et maintient un ralenti modéré tant que le mot n'est pas terminé. */
+function triggerTypingSlow() {
+  let affected = false;
+  for (const e of state.enemies) {
+    if (e.dying) continue;
+    e.slow = true;
+    affected = true;
+  }
+  if (!affected) return;
+  state.slowTimer = Math.max(state.slowTimer, 0.9);
+  showSlowFlash();
+}
+
+/* Ralentit un instant les vaisseaux restants quand un mot vient d'être détruit. */
 function triggerSlowMo() {
   let affected = false;
   for (const e of state.enemies) {
@@ -2612,11 +2662,7 @@ function triggerSlowMo() {
   }
   if (!affected) { state.slowTimer = 0; return; }
   state.slowTimer = SLOWMO_DURATION;
-  if (els.slowFlash) {
-    els.slowFlash.classList.remove('show');
-    void els.slowFlash.offsetWidth;
-    els.slowFlash.classList.add('show');
-  }
+  showSlowFlash();
 }
 
 function floatScore(x, y, text, extraClass) {
@@ -2789,9 +2835,11 @@ function beginPlaying(now) {
 
 const LEARN_ROW_PITCH = 72;
 
-// Ralenti déclenché quand un mot est détruit : les autres vaisseaux ralentissent un peu puis reprennent.
-const SLOWMO_DURATION = 1.3;   // durée totale du ralenti (secondes)
-const SLOWMO_FACTOR = 0.42;    // vitesse des autres vaisseaux au plus fort du ralenti (×0.42)
+// Ralenti dès qu'un mot est commencé, puis prolongé ~1,3 s quand il explose.
+const SLOWMO_DURATION = 1.3;   // durée totale du ralenti après un mot détruit (secondes)
+const SLOWMO_FACTOR = 0.42;    // vitesse des vaisseaux au plus fort du ralenti (×0.42)
+const TYPING_SLOW_FACTOR = 0.52; // ralenti tant qu'un mot est en cours de frappe
+const COMBO_LIFE_STEP = 20;    // bonnes touches d'affilée donnant +1 vie
 
 function spawnEnemy(cfg, entry, placement) {
   const W = els.field.clientWidth;
@@ -2926,11 +2974,18 @@ function stepGame(dt, now) {
     state.spawnTimer = 0.35;
   }
 
-  // Ralenti après un mot détruit (les vaisseaux déjà présents à ce moment-là)
+  // Ralenti pendant la frappe d'un mot, puis après sa destruction (vaisseaux déjà présents)
+  const hasSlowShips = state.enemies.some(e => !e.dying && e.slow);
   if (state.slowTimer > 0) state.slowTimer = Math.max(0, state.slowTimer - dt);
+  if (state.activeId != null && hasSlowShips) {
+    state.slowTimer = Math.max(state.slowTimer, 0.42);
+  }
   const slowRatio = SLOWMO_DURATION > 0 ? clamp(state.slowTimer / SLOWMO_DURATION, 0, 1) : 0;
   const slowEase = slowRatio * slowRatio * (3 - 2 * slowRatio);
-  const slowMul = 1 - (1 - SLOWMO_FACTOR) * slowEase;
+  const burstMul = 1 - (1 - SLOWMO_FACTOR) * slowEase;
+  const slowMul = state.activeId != null
+    ? Math.min(burstMul, TYPING_SLOW_FACTOR)
+    : burstMul;
 
   // Déplacement des vaisseaux
   for (let i = state.enemies.length - 1; i >= 0; i--) {
@@ -3001,11 +3056,11 @@ function destroyEnemy(enemy) {
   setTimeout(() => { if (deadEl.isConnected) deadEl.remove(); }, 300);
 
   Sound.destroy();
-  spawnWordExplosion(enemy, pos.x, pos.y);
+  spawnWordExplosion(enemy, pos.x, pos.y, state.combo);
   addBeam(pos.x, pos.y);
   triggerSlowMo();
   floatScore(pos.x, pos.y, '+' + bonus);
-  if (state.combo >= 8 && state.combo % 4 === 0) {
+  if (state.combo >= 4 && state.combo % 4 === 0) {
     floatScore(pos.x, pos.y - 28, 'COMBO x' + state.combo, 'combo');
   }
 
@@ -3123,6 +3178,15 @@ function handleChar(ch) {
 
   const pos = enemyCenter(active);
   spawnSparks(pos.x, pos.y);
+
+  // Une série de bonnes touches sans faute rend une vie (dans la limite du maximum).
+  if (state.combo > 0 && state.combo % COMBO_LIFE_STEP === 0 && state.lives < state.maxLives) {
+    state.lives++;
+    renderLives();
+    Sound.life();
+    floatScore(pos.x, Math.max(34, pos.y - 46), getProfile().newLife, 'life');
+  }
+
   updateHudScore();
   updateHudCombo(true);
   updateHudAcc();
@@ -3411,25 +3475,20 @@ function renderKeyboard() {
       key.textContent = ch.toUpperCase();
       key.setAttribute('role', 'button');
       key.setAttribute('aria-label', 'Touche ' + ch.toUpperCase());
-      const fid = prof.charToFinger[ch];
-      const finger = FINGERS[fid];
-      key.style.setProperty('--fc', finger.color);
-      key.title = fingerName(fid, prof.lang);
+      // Pas d'aide par couleur ni par doigt : toutes les touches sont neutres.
       rowEl.appendChild(key);
       els.keys[ch] = key;
     });
     els.keyboard.appendChild(rowEl);
   });
+  els.keyboard.classList.add('no-color-guide');
   els.keyboard.classList.remove('has-target');
 }
 
 function renderLegend() {
-  const prof = getProfile();
-  const present = new Set(Object.values(prof.charToFinger));
-  els.kbLegend.innerHTML = FINGER_ORDER.filter(f => present.has(f)).map(f => {
-    const finger = FINGERS[f];
-    return '<span class="finger-item" style="--fc:' + finger.color + '"><i></i>' + escHtml(fingerShort(f, prof.lang)) + '</span>';
-  }).join('');
+  // Légende des doigts supprimée : le clavier ne code plus les touches par couleur.
+  els.kbLegend.innerHTML = '';
+  if (els.kbFinger) els.kbFinger.innerHTML = '';
 }
 
 /* ============================================================
@@ -3459,8 +3518,7 @@ function renderDashboard() {
     keysHtml = '<span class="dash-empty">Toutes tes touches pratiquées sont solides. Continue comme ça !</span>';
   } else {
     keysHtml = weak.map(k => {
-      const color = FINGERS[prof.charToFinger[k.ch]].color;
-      return '<span class="key-chip" style="--fc:' + escHtml(color) + '">' + escHtml(k.ch.toUpperCase()) +
+      return '<span class="key-chip">' + escHtml(k.ch.toUpperCase()) +
         '<small>' + Math.round(k.acc * 100) + '%</small></span>';
     }).join('');
   }
@@ -3666,9 +3724,8 @@ function renderResult() {
     els.resultKeys.innerHTML = '<div class="result-keys-empty">Aucune touche enregistrée pendant cette partie.</div>';
   } else {
     els.resultKeys.innerHTML = rows.map(r => {
-      const color = FINGERS[prof.charToFinger[r.ch]].color;
       const pct = Math.round(r.acc * 100);
-      return '<div class="rk-row" style="--fc:' + escHtml(color) + '">' +
+      return '<div class="rk-row">' +
         '<span class="rk-key">' + escHtml(r.ch.toUpperCase()) + '</span>' +
         '<div class="rk-bar"><i style="width:' + Math.max(4, pct) + '%"></i></div>' +
         '<span class="rk-meta"><b>' + pct + '%</b> · ' + r.errors + ' err.</span>' +
